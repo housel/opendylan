@@ -52,3 +52,6 @@
 [submodule "sources/lib/run-time/external/simdutf"]
         path = sources/lib/run-time/external/simdutf
         url = https://github.com/simdutf/simdutf.git
+[submodule "sources/lib/run-time/external/c-utf8"]
+	path = sources/lib/run-time/external/c-utf8
+	url = https://github.com/chansen/c-utf8.git
