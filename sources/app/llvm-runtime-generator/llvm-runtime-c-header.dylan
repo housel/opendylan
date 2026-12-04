@@ -63,13 +63,25 @@ define method print-primitive-c-function-declaration
     (be :: <llvm-back-end>, name :: <symbol>, signature :: <&signature>,
      stream :: <stream>)
  => ();
-  if (zero?(^signature-number-values(signature)))
-    format(stream, "void");
-  else
-    print-primitive-c-type(be, ^signature-values(signature).first, stream);
+  let name-mangled = raw-mangle(be, name);
+
+  select (^signature-number-values(signature))
+    0 =>
+      format(stream, "void");
+    1 =>
+      print-primitive-c-type(be, ^signature-values(signature).first, stream);
+    otherwise =>
+      format(stream, "struct %s_return {\n", name-mangled);
+      for (value-type in ^signature-values(signature), index from 0)
+	format(stream, "  ");
+	print-primitive-c-type(be, value-type, stream);
+	format(stream, " v%d;\n", index);
+      end for;
+      format(stream, "};\n");
+      format(stream, "struct %s_return", name-mangled);
   end;
 
-  format(stream, " %s(", raw-mangle(be, name));
+  format(stream, " %s(", name-mangled);
 
   if (zero?(^signature-number-required(signature)))
     if (^signature-rest?(signature))

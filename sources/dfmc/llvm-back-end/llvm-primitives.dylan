@@ -209,7 +209,6 @@ variable-name:
 end macro;
 
 // Emitter method that calls a runtime primitive's function
-// FIXME this doesn't handle MV primitives (currently none are runtime)
 define macro primitive-call-emitter-method
   { primitive-call-emitter-method (?parameters:*) => (?values)
       ?descriptor:expression
@@ -218,12 +217,26 @@ define macro primitive-call-emitter-method
            let function = llvm-primitive-function(be, ?descriptor);
            let calling-convention = function.llvm-function-calling-convention;
            let attribute-list = function.llvm-function-attribute-list;
+	   let value-types-spec
+	     = get-property(?descriptor.primitive-function-declarator,
+			    #"value-types-spec");
            llvm-builder-declare-global(be, function.llvm-global-name,
                                        function);
            if (member?(#"can-unwind", ?descriptor.primitive-attributes))
              op--call(be, function, parameters,
                       calling-convention: calling-convention,
                       attribute-list: attribute-list)
+	   elseif (value-types-spec.size > 1)
+             let struct
+	       = ins--call(be, function, parameters,
+			   calling-convention: calling-convention,
+			   attribute-list: attribute-list);
+	     apply(values,
+		   map(method (_vs, i)
+			 ins--extractvalue(be, struct, i)
+		       end,
+		       value-types-spec,
+		       range(from: 0)))
            else
              ins--call(be, function, parameters,
                        calling-convention: calling-convention,
