@@ -437,7 +437,11 @@ define &module dylan-primitives
     primitive-utf-32-as-utf-8-size,
     primitive-validate-utf-8,
     primitive-transcode-utf-8-as-utf-32,
-    primitive-transcode-utf-32-as-utf-8;
+    primitive-transcode-utf-32-as-utf-8,
+    primitive-skip-utf-8,
+    primitive-skip-valid-utf-8,
+    primitive-decode-utf-8,
+    primitive-decode-valid-utf-8;
 
   // Calling Convention.
   create
