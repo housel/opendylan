@@ -507,6 +507,24 @@ define side-effecting stateless dynamic-extent &primitive primitive-transcode-ut
      size :: <raw-integer>)
  => (transcoded-size :: <raw-integer>);
 
+define side-effect-free stateless dynamic-extent &primitive primitive-skip-utf-8
+    (x :: <object>, offset :: <raw-integer>, byte-offset :: <raw-integer>,
+     size :: <raw-integer>, skip :: <raw-integer>)
+ => (byte-count :: <raw-integer>, character-count :: <raw-integer>);
+define side-effect-free stateless dynamic-extent &primitive primitive-skip-valid-utf-8
+    (x :: <object>, offset :: <raw-integer>, byte-offset :: <raw-integer>,
+     size :: <raw-integer>, skip :: <raw-integer>)
+ => (byte-count :: <raw-integer>, character-count :: <raw-integer>);
+
+define side-effect-free stateless dynamic-extent &primitive primitive-decode-utf-8
+    (x :: <object>, offset :: <raw-integer>, byte-offset :: <raw-integer>,
+     size :: <raw-integer>)
+ => (byte-count :: <raw-integer>, codepoint :: <raw-character>);
+define side-effect-free stateless dynamic-extent &primitive primitive-decode-valid-utf-8
+    (x :: <object>, offset :: <raw-integer>, byte-offset :: <raw-integer>,
+     size :: <raw-integer>)
+ => (byte-count :: <raw-integer>, codepoint :: <raw-character>);
+
 /// INSTANCE
 
 define side-effect-free stateless dynamic-extent &primitive-and-override primitive-object-class
