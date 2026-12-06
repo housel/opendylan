@@ -29,3 +29,22 @@ define side-effecting stateless dynamic-extent &c-primitive-descriptor primitive
      src :: <object>, src-base-offset :: <raw-integer>, src-offset :: <raw-integer>,
      size :: <raw-integer>)
  => (transcoded-size :: <raw-integer>);
+
+define side-effect-free stateless dynamic-extent &c-primitive-descriptor primitive-skip-utf-8
+    (x :: <object>, offset :: <raw-integer>, byte-offset :: <raw-integer>,
+     size :: <raw-integer>, skip :: <raw-integer>)
+ => (byte-count :: <raw-integer>, character-count :: <raw-integer>);
+define side-effect-free stateless dynamic-extent &c-primitive-descriptor primitive-skip-valid-utf-8
+    (x :: <object>, offset :: <raw-integer>, byte-offset :: <raw-integer>,
+     size :: <raw-integer>, skip :: <raw-integer>)
+ => (byte-count :: <raw-integer>, character-count :: <raw-integer>);
+
+define side-effect-free stateless dynamic-extent &c-primitive-descriptor primitive-decode-utf-8
+    (x :: <object>, offset :: <raw-integer>, byte-offset :: <raw-integer>,
+     size :: <raw-integer>)
+ => (byte-count :: <raw-integer>, codepoint :: <raw-character>);
+define side-effect-free stateless dynamic-extent &c-primitive-descriptor primitive-decode-valid-utf-8
+    (x :: <object>, offset :: <raw-integer>, byte-offset :: <raw-integer>,
+     size :: <raw-integer>)
+ => (byte-count :: <raw-integer>, codepoint :: <raw-character>);
+

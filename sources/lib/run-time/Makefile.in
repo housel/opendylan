@@ -7,6 +7,7 @@ subdir		= sources/lib/run-time
 VPATH		= $(srcdir)
 
 simdutf_srcdir  = $(srcdir)/external/simdutf
+c_utf8_srcdir   = $(srcdir)/external/c-utf8/
 
 LIBDEST         = $(OPEN_DYLAN_USER_INSTALL)/lib
 INCDEST         = $(OPEN_DYLAN_USER_INSTALL)/include/opendylan
@@ -115,7 +116,7 @@ AR = ar -rcs
 
 PYTHON = @PYTHON@
 
-CFLAGS		= $(PLATFORM_CFLAGS) -Wall -O -g -I$(srcdir) @DEFS@ @CPPFLAGS@
+CFLAGS		= $(PLATFORM_CFLAGS) -Wall -O -g -I$(srcdir) -I$(c_utf8_srcdir) @DEFS@ @CPPFLAGS@
 CXXFLAGS        = -std=c++17 -nostdlib++ -fno-rtti -fno-exceptions \
                   $(PLATFORM_CFLAGS) -Wall -O -g -I$(srcdir) @DEFS@ @CPPFLAGS@
 LFLAGS		= $(PLATFORM_LFLAGS)
@@ -141,6 +142,7 @@ HARP_RUNTIME_OBJS = \
 		  $(OBJDIR_HARP)/thread-utils.o \
 		  $(OBJDIR_HARP)/trace.o \
                   $(OBJDIR_HARP)/unicode-support-simdutf.o \
+                  $(OBJDIR_HARP)/unicode-support-c-utf8.o \
 		  $(OBJDIR_HARP)/unix-harp-support.o \
 		  $(OBJDIR_HARP)/unix-spy-interfaces.o \
 		  $(OBJDIR_HARP)/unix-threads-primitives.o \
@@ -168,6 +170,7 @@ LLVM_RUNTIME_OBJS = \
 		  $(OBJDIR_LLVM)/demangle.o \
 		  $(OBJDIR_LLVM)/thread-utils.o \
                   $(OBJDIR_LLVM)/unicode-support-simdutf.o \
+                  $(OBJDIR_LLVM)/unicode-support-c-utf8.o \
 		  $(OBJDIR_LLVM)/unix-spy-interfaces.o \
 		  $(OBJDIR_LLVM)/llvm-runtime-init.o \
 		  $(OBJDIR_LLVM)/llvm-nlx.o \
@@ -204,6 +207,7 @@ C_RUNTIME_OBJS	= $(OBJDIR_C)/break.o \
 		  $(OBJDIR_C)/thread-utils.o \
 		  $(OBJDIR_C)/trace.o \
                   $(OBJDIR_C)/unicode-support-simdutf.o \
+                  $(OBJDIR_C)/unicode-support-c-utf8.o \
 		  $(OBJDIR_C)/unix-spy-interfaces.o \
 		  $(OBJDIR_C)/c-run-time.o \
 		  $(OBJDIR_C)/c-support.o \
