@@ -828,6 +828,14 @@ define not-inline function stack-overflow-error ()
   error(condition);
 end function;
 
+define class <character-encoding-error> (<simple-error>) end;
+
+define not-inline function character-encoding-error ()
+ => (will-never-return :: <bottom>)
+  error(make(<character-encoding-error>,
+             format-string: "Character encoding error",
+             format-arguments: #[]));
+end function;
 
 ////
 //// ERROR FUNCTIONS FOR NEW DISPATCH

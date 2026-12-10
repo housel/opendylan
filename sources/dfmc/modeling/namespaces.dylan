@@ -732,6 +732,7 @@ define &module dylan-extensions
     <format-string-condition>,  // Deprecated...
     <simple-condition>,         // ...use this instead.
       <stack-overflow-error>,
+      <character-encoding-error>,
       <arithmetic-error>,
         <division-by-zero-error>,
         <arithmetic-domain-error>,
@@ -2599,6 +2600,7 @@ define &module internal
     unknown-keyword-argument-error, stack-overflow-error,
     argument-count-overflow-error,
     type-check-error,
+    character-encoding-error,
     %slotacc-single-q-instance-getter,
     %slotacc-single-q-instance-setter,
     %slotacc-single-q-class-getter,
