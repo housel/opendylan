@@ -34,6 +34,7 @@ define constant $runtime-referenced-objects
 
 define constant $runtime-referenced-functions
   = #[#"type-check-error",
+      #"character-encoding-error",
       #"argument-count-error",
       #"odd-keyword-arguments-error",
       #"invalid-keyword-trap",

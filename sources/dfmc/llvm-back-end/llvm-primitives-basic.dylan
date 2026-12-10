@@ -374,22 +374,29 @@ define side-effect-free stateless indefinite-extent mapped &runtime-primitive-de
   let extra-len = ins--add(be, len, base-size + word-size);
   let number-bytes = ins--and(be, extra-len, -word-size);
 
-  // Allocate memory for storing the string
-  let ptr
-    = call-primitive(be, primitive-alloc-leaf-r-descriptor,
-                     number-bytes, wrapper,
-                     len, rep-size-slot);
+  // Validate encoding
+  let valid? = call-primitive(be, primitive-validate-utf-8-descriptor,
+			      r, 0, 0, len);
+  ins--if (be, ins--icmp-ne(be, valid?, i8(0)))
+    // Allocate memory for storing the string
+    let ptr
+      = call-primitive(be, primitive-alloc-leaf-r-descriptor,
+		       number-bytes, wrapper,
+		       len, rep-size-slot);
 
-  // Copy the string (including the NUL)
-  let byte-string = op--object-pointer-cast(be, ptr, class);
-  let string-element-ptr
-    = op--getslotptr(be, byte-string, class, #"string-element", 0);
-  let terminated-len = ins--add(be, len, 1);
-  ins--call-intrinsic(be, "llvm.memcpy",
-                      vector(string-element-ptr, r, terminated-len,
-                             $llvm-false));
+    // Copy the string (including the NUL)
+    let byte-string = op--object-pointer-cast(be, ptr, class);
+    let string-element-ptr
+      = op--getslotptr(be, byte-string, class, #"string-element", 0);
+    let terminated-len = ins--add(be, len, 1);
+    ins--call-intrinsic(be, "llvm.memcpy",
+			vector(string-element-ptr, r, terminated-len,
+			       $llvm-false));
 
-  byte-string
+    byte-string
+  ins--else
+    op--call-error-iep(be, #"character-encoding-error");
+  end ins--if
 end;
 
 /// Repeated
