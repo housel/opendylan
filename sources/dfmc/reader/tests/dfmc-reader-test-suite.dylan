@@ -49,8 +49,7 @@ define test test-otherwise-transition ()
   expect-false(transitions[0],
                "\\0 is not part of the valid Dylan source code character set");
   expect-equal(#"lion", transitions[as(<integer>, '\t')]);
-  expect-equal(#"lion", transitions[128]);
-  expect-equal(#"lion", transitions[255]);
+  expect-equal(#"lion", transitions[as(<integer>, '~')]);
   expect-equal(#"tiger", transitions[as(<integer>, 't')]);
   expect-equal(#"jaguar", transitions[as(<integer>, 'j')]);
 end test;

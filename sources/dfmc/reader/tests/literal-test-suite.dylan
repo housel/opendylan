@@ -213,13 +213,13 @@ define test string-literal-test ()
                  <string-fragment>);
 
   // Basic hex escaping.
-  verify-literal(read-fragment(#:string:{"z\<9f>z"}),
-                 map-as(<string>, char, #('z', #x9f, 'z')),
+  verify-literal(read-fragment(#:string:{"z\<7f>z"}),
+                 map-as(<string>, char, #('z', #x7f, 'z')),
                  <string-fragment>);
-  // We can't handle character codes > 255 yet, but the leading zeros shouldn't
+  // We can't handle character codes > 127 yet, but the leading zeros shouldn't
   // confuse the reader.
-  verify-literal(read-fragment(#:string:{"z\<009f>z"}),
-                 map-as(<string>, char, #('z', #x9f, 'z')),
+  verify-literal(read-fragment(#:string:{"z\<007f>z"}),
+                 map-as(<string>, char, #('z', #x7f, 'z')),
                  <string-fragment>);
   assert-signals(<invalid-token>,
                  read-fragment(#:string:{"\1<b>"}),
@@ -405,15 +405,15 @@ define test test-multi-line-string-escaping ()
                frag1.fragment-value,
                "one of each standard escape sequence");
   let char = curry(as, <character>);
-  let frag2 = read-fragment(#:string:{"""z\<9f>z"""});
-  assert-equal(map-as(<string>, char, #('z', #x9f, 'z')),
+  let frag2 = read-fragment(#:string:{"""z\<7f>z"""});
+  assert-equal(map-as(<string>, char, #('z', #x7f, 'z')),
                frag2.fragment-value,
                "basic hex escaping");
 
-  // We can't handle character codes > 255 yet, but the leading zeros shouldn't
+  // We can't handle character codes > 127 yet, but the leading zeros shouldn't
   // confuse the reader.
-  let frag3 = read-fragment(#:string:{"""z\<009f>z"""});
-  assert-equal(map-as(<string>, char, #('z', #x9f, 'z')),
+  let frag3 = read-fragment(#:string:{"""z\<007f>z"""});
+  assert-equal(map-as(<string>, char, #('z', #x7f, 'z')),
                frag3.fragment-value,
                "hex escape with leading zeros");
 

@@ -473,8 +473,7 @@ define constant $initial-state :: <state>
      (#"string-start", #f, increment-double-quote-start-count,
       #('"'          . #"2-double-quotes"),
       #('\\'         . #"drm-string-escape"),
-      #("\t !#-[]-~" . #"drm-string-body"),
-      pair($ascii-8-bit-extensions, #"drm-string-body")),
+      #("\t !#-[]-~" . #"drm-string-body")),
    conditionally-accepting-state
      (#"2-double-quotes", make-stringish-literal, increment-double-quote-start-count,
       #('"' . #"multi-string-start")),
@@ -483,8 +482,7 @@ define constant $initial-state :: <state>
    state(#"drm-string-body", #f,
          #('"'          . #"drm-string-end"),
          #('\\'         . #"drm-string-escape"),
-         #("\t !#-[]-~" . #"drm-string-body"),
-         pair($ascii-8-bit-extensions, #"drm-string-body")),
+         #("\t !#-[]-~" . #"drm-string-body")),
    state(#"drm-string-end", make-stringish-literal),
    state(#"drm-string-escape", #f,
       #("\\'\"abefnrt0" . #"drm-string-body"),
@@ -500,8 +498,7 @@ define constant $initial-state :: <state>
      (#"multi-string-start", #f, increment-double-quote-start-count,
       #('"'              . #"multi-string-start"),
       #('\\'             . #"multi-string-escape"),
-      #("\t\r\n !#-[]-~" . #"multi-string-body"),
-      pair($ascii-8-bit-extensions, #"multi-string-body")),
+      #("\t\r\n !#-[]-~" . #"multi-string-body")),
    // The string body is broken into two states so that the action function isn't called
    // for every single character. Otherwise it could be one state.
    conditionally-accepting-state
@@ -536,8 +533,7 @@ define constant $initial-state :: <state>
    conditionally-accepting-state
      (#"raw-string-start", #f, increment-double-quote-start-count,
       #('"'       . #"raw-2-double-quotes"),
-      #("\t !#-~" . #"raw-one-line-string-body"), // omit \n\r\f
-      pair($ascii-8-bit-extensions, #"raw-one-line-string-body")),
+      #("\t !#-~" . #"raw-one-line-string-body")), // omit \n\r\f
    conditionally-accepting-state
      (#"raw-2-double-quotes", make-raw-string-literal, increment-double-quote-start-count,
       #('"' . #"raw-multi-string-start")),
@@ -545,8 +541,7 @@ define constant $initial-state :: <state>
    // Raw one-line strings #r"..." (no line breaks)
    state(#"raw-one-line-string-body", #f,
          #('"'       . #"raw-one-line-string-end"),
-         #("\t !#-~" . #"raw-one-line-string-body"), // omit \n\r\f
-         pair($ascii-8-bit-extensions, #"raw-one-line-string-body")),
+         #("\t !#-~" . #"raw-one-line-string-body")), // omit \n\r\f
    state(#"raw-one-line-string-end", make-raw-string-literal),
 
    // Raw multi-quoted strings #r"""...""" (>= 3 double quotes)

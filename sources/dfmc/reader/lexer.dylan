@@ -12,19 +12,13 @@ Warranty:     Distributed WITHOUT WARRANTY OF ANY KIND
 // Copyright (c) 1994  Carnegie Mellon University
 // All rights reserved.
 
-define constant $max-lexer-code :: <integer> = 255;
+define constant $max-lexer-code :: <integer> = 127;
 
 define constant $max-character-code-point :: <integer> = #x10FFFF;
 
-define constant $ascii-8-bit-extensions
-  = as(<string>, vector(as(<character>, 128),
-                        '-',
-                        as(<character>, $max-lexer-code)));
-
 // All valid characters in source code, excludes various non-printing characters.
-// (\f and \r are not required by the DRM. Nor obviously the 8-bit extensions.)
-define constant $full-character-set
-  = concatenate("\t\n\f\r -~", $ascii-8-bit-extensions);
+// (\f and \r are not required by the DRM.)
+define constant $full-character-set = "\t\n\f\r -~";
 
 define constant $octothorp-code = as(<integer>, '#');
 
