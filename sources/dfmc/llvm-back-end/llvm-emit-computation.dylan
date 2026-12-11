@@ -183,6 +183,8 @@ define method emit-local-definition
 
     // Stack-allocate a vector
     let class :: <&class> = dylan-value(#"<simple-object-vector>");
+    let rep-size-slot-descriptor
+      = ^size-slot-descriptor(^repeated-slot-descriptor(class));
     let class-type
       = llvm-class-type(back-end, class, repeated-size: tmp.number-values);
     let ptr = ins--alloca(back-end, class-type, i32(1),
@@ -195,7 +197,8 @@ define method emit-local-definition
     let wrapper = llvm-builder-global(back-end, wrapper-name);
     ins--store(back-end, wrapper, wrapper-slot-ptr);
 
-    let size-slot-ptr = op--getslotptr(back-end, ptr, class, #"size");
+    let size-slot-ptr
+      = op--getslotptr(back-end, ptr, class, rep-size-slot-descriptor);
     let size-ref = emit-reference(back-end, module, tmp.number-values);
     ins--store(back-end, size-ref, size-slot-ptr);
   end;

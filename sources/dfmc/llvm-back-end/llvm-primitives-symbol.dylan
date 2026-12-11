@@ -25,15 +25,18 @@ define method op--lookup-symbol
  => (interned-obj :: <llvm-value>);
   let m = be.llvm-builder-module;
   let word-size = back-end-word-size(be);
+  let string-class :: <&class> = dylan-value(#"<byte-string>");
 
   // Obtain the looked-up name string and its length
-  let name-cast = op--object-pointer-cast(be, name, #"<byte-string>");
+  let name-cast = op--object-pointer-cast(be, name, string-class);
+  let size-slot-descriptor
+    = ^size-slot-descriptor(^repeated-slot-descriptor(string-class));
   let size-slot-ptr
-    = op--getslotptr(be, name-cast, #"<byte-string>", #"size");
+    = op--getslotptr(be, name-cast, string-class, size-slot-descriptor);
   let name-len = ins--load(be, size-slot-ptr, alignment: word-size);
   let name-len-raw = op--untag-integer(be, name-len);
   let name-string
-    = op--getslotptr(be, name-cast, #"<byte-string>", #"string-element", 0);
+    = op--getslotptr(be, name-cast, string-class, #"string-element", 0);
 
   // Retrieve the oblist vector and the cursor index value
   let oblist
@@ -56,12 +59,11 @@ define method op--lookup-symbol
       let sym-name-ptr
         = op--getslotptr(be, sym, #"<symbol>", #"symbol-name");
       let sym-name = ins--load(be, sym-name-ptr, alignment: word-size);
-      let sym-name-cast
-        = op--object-pointer-cast(be, sym-name, #"<byte-string>");
+      let sym-name-cast = op--object-pointer-cast(be, sym-name, string-class);
 
       // Retrieve the oblist symbol
       let sym-name-size-ptr
-        = op--getslotptr(be, sym-name-cast, #"<byte-string>", #"size");
+        = op--getslotptr(be, sym-name-cast, string-class, size-slot-descriptor);
       let sym-name-len = ins--load(be, sym-name-size-ptr, alignment: word-size);
 
       // Compare name lengths
@@ -69,7 +71,7 @@ define method op--lookup-symbol
       ins--if (be, name-len-cmp)
         // Compare name strings
         let sym-name-string
-          = op--getslotptr(be, sym-name-cast, #"<byte-string>",
+          = op--getslotptr(be, sym-name-cast, string-class,
                            #"string-element", 0);
         let name-strcmp
           = call-primitive(be, primitive-strncasecmp-descriptor,

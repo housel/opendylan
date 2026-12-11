@@ -363,7 +363,8 @@ define side-effect-free stateless indefinite-extent mapped &runtime-primitive-de
 
   let wrapper = emit-reference(be, module, ^class-mm-wrapper(class));
   let base-size = instance-storage-bytes(be, class);
-  let rep-size-slot-descriptor = ^slot-descriptor(class, dylan-value(#"size"));
+  let rep-size-slot-descriptor
+    = ^size-slot-descriptor(^repeated-slot-descriptor(class));
   let rep-size-slot
     = dylan-value(#"$number-header-words")
     + ^slot-offset(rep-size-slot-descriptor, class);
@@ -501,8 +502,10 @@ end;
 
 define side-effect-free stateless dynamic-extent mapped &primitive-descriptor primitive-vector-size
     (x :: <simple-object-vector>) => (size :: <raw-integer>);
-  let size-slot-ptr
-    = op--getslotptr(be, x, #"<simple-object-vector>", #"size");
+  let class :: <&class> = dylan-value(#"<simple-object-vector>");
+  let rep-size-slot-descriptor
+    = ^size-slot-descriptor(^repeated-slot-descriptor(class));
+  let size-slot-ptr = op--getslotptr(be, x, class, rep-size-slot-descriptor);
   let tagged-vector-size
     = ins--load(be, size-slot-ptr, alignment: back-end-word-size(be));
   op--untag-integer(be, tagged-vector-size)

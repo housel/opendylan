@@ -25,19 +25,28 @@ define inline function i64
   make(<llvm-integer-constant>, type: $llvm-i64-type, integer: value)
 end function;
 
-// Get a pointer to the named slot of the given class
+// Get a pointer to the given slot of the given class
 define method op--getslotptr
     (be :: <llvm-back-end>, x :: <llvm-value>,
-     class :: <&class>, slot-name :: <symbol>, #rest indices)
+     class :: <&class>, slot-descriptor :: <&slot-descriptor>, #rest indices)
  => (pointer :: <llvm-value>);
-  let slot-descriptor :: <&slot-descriptor>
-    = ^slot-descriptor(class, dylan-value(slot-name));
   let header-words = dylan-value(#"$number-header-words");
   let gep = apply(ins--gep-inbounds, be, x, 0,
                   i32(header-words + ^slot-offset(slot-descriptor, class)),
                   indices);
   llvm-value-type(gep);
   gep
+end method;
+
+// Same, but with the slot name given as a symbol
+define method op--getslotptr
+    (be :: <llvm-back-end>, x :: <llvm-value>,
+     class :: <&class>, slot-name :: <symbol>, #rest indices)
+ => (pointer :: <llvm-value>);
+  let slot-descriptor :: <&slot-descriptor>
+    = ^slot-descriptor(class, dylan-value(slot-name));
+  apply(op--getslotptr, be, x, class, slot-descriptor,
+        indices)
 end method;
 
 // Same, but with the class name given as a symbol
@@ -208,9 +217,10 @@ define method op--stack-allocate-vector
     (back-end :: <llvm-back-end>, count)
  => (new-vector :: <llvm-value>);
   let module = back-end.llvm-builder-module;
-  let header-words = dylan-value(#"$number-header-words");
 
   let class :: <&class> = dylan-value(#"<simple-object-vector>");
+  let rep-size-slot-descriptor
+    = ^size-slot-descriptor(^repeated-slot-descriptor(class));
 
   let instance-bytes = instance-storage-bytes(back-end, class);
   let repeated-bytes
@@ -227,7 +237,8 @@ define method op--stack-allocate-vector
   let wrapper = llvm-builder-global(back-end, wrapper-name);
   ins--store(back-end, wrapper, wrapper-slot-ptr);
 
-  let size-slot-ptr = op--getslotptr(back-end, vector-cast, class, #"size");
+  let size-slot-ptr
+    = op--getslotptr(back-end, vector-cast, class, rep-size-slot-descriptor);
   let size-ref = op--tag-integer(back-end, count);
   ins--store(back-end, size-ref, size-slot-ptr);
 
@@ -271,13 +282,16 @@ define method op--callargs
     emit-reference(back-end, module, dylan-value(#"%empty-vector"))
   else
     let sov-class :: <&class> = dylan-value(#"<simple-object-vector>");
+    let rep-size-slot-descriptor
+      = ^size-slot-descriptor(^repeated-slot-descriptor(sov-class));
     assert(llvm-builder-local-defined?(back-end, $callargs-name));
     let callargs = llvm-builder-local(back-end, $callargs-name);
     let callargs-cast = op--object-pointer-cast(back-end, callargs, sov-class);
 
     // Fill in the size slot for this particular call
     let size-slot-ptr
-      = op--getslotptr(back-end, callargs-cast, sov-class, #"size");
+      = op--getslotptr(back-end, callargs-cast, sov-class,
+		       rep-size-slot-descriptor);
     let size-ref = op--tag-integer(back-end, arguments.size);
     ins--store(back-end, size-ref, size-slot-ptr);
 
