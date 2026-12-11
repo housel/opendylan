@@ -318,7 +318,7 @@ define sealed method get-value
     (settings :: <settings>, key :: <byte-string>, type == <boolean>)
  => (value :: false-or(<boolean>), found? :: <boolean>)
   reading-value (data = settings, key)
-    let value = as-lowercase!(data);
+    let value = as-lowercase(data);
     case
       value = "yes" => #t;
       value = "no"  => #f;

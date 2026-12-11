@@ -567,9 +567,7 @@ define method test-collection
      vector(// Methods on <string>
             do-test-<,
             do-test-as-lowercase,
-            do-test-as-lowercase!,
-            do-test-as-uppercase,
-            do-test-as-uppercase!
+            do-test-as-uppercase
             ))
 end method test-collection;
 
@@ -1657,16 +1655,6 @@ define method do-test-as-lowercase
              end)
 end method;
 
-define method do-test-as-lowercase!
-    (name :: <string>, string :: <string>) => ()
-  check-true(format-to-string("%s as-lowercase!", name),
-             begin
-               let old-string = copy-sequence(string);
-               let new-string = as-lowercase(old-string);
-               valid-as-new-case?(new-string, string, as-lowercase)
-             end)
-end method;
-
 define method do-test-as-uppercase
     (name :: <string>, string :: <string>) => ()
   check-true(format-to-string("%s as-uppercase", name),
@@ -1676,16 +1664,6 @@ define method do-test-as-uppercase
                  check-true(format-to-string("%s as-uppercase not destructive", name),
                             new-string ~== string)
                end;
-               valid-as-new-case?(new-string, string, as-uppercase)
-             end)
-end method;
-
-define method do-test-as-uppercase!
-    (name :: <string>, string :: <string>) => ()
-  check-true(format-to-string("%s as-uppercase!", name),
-             begin
-               let old-string = copy-sequence(string);
-               let new-string = as-uppercase(old-string);
                valid-as-new-case?(new-string, string, as-uppercase)
              end)
 end method;

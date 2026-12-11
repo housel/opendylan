@@ -1172,7 +1172,7 @@ end class;
 
 define method deep-copy-symbol (object :: <symbol>)
   make(<uninterned-symbol>,
-       name: mapped-model(as-lowercase!(shallow-copy(as(<string>, object)))));
+       name: mapped-model(as-lowercase(as(<string>, object))))
 end method;
 
 define ^mapping <symbol> => <uninterned-symbol>

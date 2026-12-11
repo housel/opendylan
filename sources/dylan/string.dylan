@@ -258,15 +258,6 @@ define sealed method as-lowercase (string :: <byte-string>)
   new-string
 end method as-lowercase;
 
-define sealed method as-lowercase! (string :: <byte-string>)
- => (string :: <byte-string>)
-  for (i :: <integer> from 0 below string.size)
-    string-element(string, i)
-      := primitive-cast-machine-word(<raw-byte>, primitive-character-as-raw(as-lowercase(primitive-raw-as-character(string-element(string, i)))));
-  end for;
-  string
-end method as-lowercase!;
-
 define sealed method as-uppercase (string :: <byte-string>)
   => (new-string :: <byte-string>)
   let new-string :: <byte-string>
@@ -277,15 +268,6 @@ define sealed method as-uppercase (string :: <byte-string>)
   end for;
   new-string
 end method as-uppercase;
-
-define sealed method as-uppercase! (string :: <byte-string>)
- => (string :: <byte-string>)
-  for (i :: <integer> from 0 below string.size)
-    string-element(string, i)
-      := primitive-cast-machine-word(<raw-byte>, primitive-character-as-raw(as-uppercase(primitive-raw-as-character(string-element(string, i)))));
-  end for;
-  string
-end method as-uppercase!;
 
 define constant <string-type>
   = type-union(subclass(<string>), <limited-string-type>);
