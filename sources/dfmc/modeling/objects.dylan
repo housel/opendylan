@@ -332,8 +332,8 @@ define generic ^string-element (object, index);
 
 define primary &class <byte-string> (<string>, <vector>)
   compiler-constant repeated &slot string-element :: <raw-byte>,
-    size-getter: size,
-    size-init-keyword: size:,
+    size-getter: string-representation-size,
+    size-init-keyword: representation-size:,
     size-init-value: 0;
 end &class <byte-string>;
 
@@ -392,6 +392,10 @@ define method ^size (collection :: <list>)
   collection.size
 end method;
 
+define method ^size (collection :: <byte-string>)
+ => (result :: <integer>);
+  collection.size
+end method;
 
 //// Booted metaobjects.
 
@@ -1207,9 +1211,11 @@ define constant &empty-byte-string = "";
 
 define ^mapping <byte-string> => <byte-string>
   &instance %empty-string       => &empty-byte-string;
-  constant &slot size                    => size;
+  constant &slot string-representation-size => size;
   repeated &slot string-element => element;
 end ^mapping;
+
+define &override-function ^string-representation-size end;
 
 define method make-compile-time-literal (object :: <byte-string>)
   copy-sequence(object)

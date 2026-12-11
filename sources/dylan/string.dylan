@@ -64,6 +64,14 @@ define sealed inline method concrete-limited-string-class
   <byte-string>
 end method;
 
+define sealed generic string-representation-size (object :: <string>) => (size :: <integer>);
+
+define inline sealed method size
+    (string :: <byte-string>)
+ => (size :: <integer>)
+  string.string-representation-size
+end method;
+
 define inline sealed method element
     (string :: <byte-string>, index :: <integer>,
      #key default = unsupplied())
