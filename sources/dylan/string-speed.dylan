@@ -13,18 +13,19 @@ define sealed method member?
     (ch :: <character>, big :: <byte-string>,
      #key test :: <function> = \==)
  => (found? :: <boolean>)
-  let sz = big.size;
   if (test == \==)
-    for (key :: <integer> from 0 below sz,
-         until: (big[key] == ch))
+    for (c :: <character> in big,
+	 result? :: <boolean> = #f then c == ch,
+	 until: result?)
     finally
-      if (key < sz) #t end if;
+      result?
     end for;
   else
-    for (key :: <integer> from 0 below sz,
-         until: test(big[key], ch))
+    for (c :: <character> in big,
+	 result? = #f then test(c, ch),
+	 until: result?)
     finally
-      if (key < sz) #t end if;
+      result? & #t
     end for;
   end if;
 end method member?;
@@ -126,16 +127,38 @@ end method subsequence-position;
 
 define sealed method copy-sequence
     (source :: <byte-string>,
-     #key start: first :: <integer> = 0, end: last = source.size)
+     #key start: first :: <integer> = 0, end: last = unsupplied())
  => (result-sequence :: <byte-string>);
-  let last :: <integer> = check-start-compute-end(source, first, last);
-  let sz :: <integer> = last - first;
-  let target :: <byte-string> = make(<byte-string>, size: sz);
-  primitive-replace-bytes!
-    (target, primitive-repeated-slot-offset(target), integer-as-raw(0),
-     source, primitive-repeated-slot-offset(source), integer-as-raw(first),
-     integer-as-raw(sz));
-  target
+  let byte-size = source.string-representation-size;
+  let (first-byte-count :: <raw-integer>, first-character-count :: <raw-integer>)
+    = primitive-skip-valid-utf-8
+        (source, primitive-repeated-slot-offset(source), integer-as-raw(0),
+	 integer-as-raw(byte-size), integer-as-raw(first));
+  let remaining-byte-size = byte-size - raw-as-integer(first-byte-count);
+  if (first = raw-as-integer(first-character-count))
+    let sz
+      = if (supplied?(last))
+	  let (last-byte-count :: <raw-integer>, last-character-count :: <raw-integer>)
+	    = primitive-skip-valid-utf-8
+	        (source, primitive-repeated-slot-offset(source), first-byte-count,
+		 integer-as-raw(remaining-byte-size), integer-as-raw(last - first));
+	  if (last - first = raw-as-integer(last-character-count))
+	    raw-as-integer(last-byte-count)
+	  else
+	    invalid-sequence-end-error(source, first);
+	  end if
+	else
+	  remaining-byte-size
+	end;
+    let target :: <byte-string> = make(<byte-string>, size: sz);
+    primitive-replace-bytes!
+      (target, primitive-repeated-slot-offset(target), integer-as-raw(0),
+       source, primitive-repeated-slot-offset(source), first-byte-count,
+       integer-as-raw(sz));
+    target
+  else
+    invalid-sequence-start-error(source, first)
+  end if
 end method copy-sequence;
 
 //
@@ -143,15 +166,15 @@ end method copy-sequence;
 //
 
 define sealed method concatenate-as
-    (class == <byte-string>, vector :: <byte-string>,
-     #rest more-vectors) => (result :: <byte-string>)
+    (class == <byte-string>, string :: <byte-string>,
+     #rest more-strings) => (result :: <byte-string>)
   block (return)
-    let total-sz :: <integer> = vector.size;
+    let total-sz :: <integer> = string.string-representation-size;
     let num-non-empty :: <integer> = if (total-sz = 0) 0 else 1 end;
 
-    for (v in more-vectors)
+    for (v in more-strings)
       if (~instance?(v, <byte-string>)) return(next-method()) end;
-      let sz :: <integer> = v.size;
+      let sz :: <integer> = v.string-representation-size;
       if (sz ~= 0)
         total-sz := total-sz + sz;
         num-non-empty := num-non-empty + 1;
@@ -160,20 +183,22 @@ define sealed method concatenate-as
 
     select (num-non-empty)
       0 => make(<byte-string>);
-      1 => if (vector.size > 0) vector
+      1 => if (string.string-representation-size > 0) string
            else
-             for (i :: <integer> from 0 below more-vectors.size,
-                  while: more-vectors[i].size = 0) finally more-vectors[i] end
+             for (i :: <integer> from 0 below more-strings.size,
+                  while: more-strings[i].string-representation-size = 0)
+	     finally more-strings[i]
+	     end
            end;
       otherwise =>
         let result = make(<byte-string>, size: total-sz);
-        let sz :: <raw-integer> = integer-as-raw(vector.size);
+        let sz :: <raw-integer> = integer-as-raw(string.string-representation-size);
         primitive-replace-bytes!
           (result, primitive-repeated-slot-offset(result), integer-as-raw(0),
-           vector, primitive-repeated-slot-offset(vector), integer-as-raw(0), sz);
+           string, primitive-repeated-slot-offset(string), integer-as-raw(0), sz);
         let result-index :: <raw-integer> = sz;
-        for (v :: <byte-string> in more-vectors)
-          let vsz :: <raw-integer> = integer-as-raw(v.size);
+        for (v :: <byte-string> in more-strings)
+          let vsz :: <raw-integer> = integer-as-raw(v.string-representation-size);
           primitive-replace-bytes!
             (result, primitive-repeated-slot-offset(result), result-index,
              v,      primitive-repeated-slot-offset(v),      integer-as-raw(0), vsz);

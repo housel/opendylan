@@ -66,44 +66,83 @@ end method;
 
 define sealed generic string-representation-size (object :: <string>) => (size :: <integer>);
 
-define inline sealed method size
+define sealed method size
     (string :: <byte-string>)
  => (size :: <integer>)
-  string.string-representation-size
+ raw-as-integer
+   (primitive-utf-8-as-utf-32-size
+      (string,
+       primitive-repeated-slot-offset(string),
+       integer-as-raw(0),
+       integer-as-raw(string.string-representation-size)))
 end method;
 
 define inline sealed method element
     (string :: <byte-string>, index :: <integer>,
      #key default = unsupplied())
  => (character :: <character>)
-  if (element-range-check(index, size(string)))
-    primitive-raw-as-character(string-element(string, index))
+  let byte-size = string.string-representation-size;
+  let (raw-byte-count :: <raw-integer>, raw-character-count :: <raw-integer>)
+    = primitive-skip-valid-utf-8
+        (string, primitive-repeated-slot-offset(string), integer-as-raw(0),
+	 integer-as-raw(byte-size), integer-as-raw(index));
+  let remaining-byte-size = byte-size - raw-as-integer(raw-byte-count);
+  if (index = raw-as-integer(raw-character-count) & remaining-byte-size > 0)
+    let (_byte-count :: <raw-integer>, codepoint :: <raw-character>)
+      = primitive-decode-valid-utf-8
+          (string, primitive-repeated-slot-offset(string),
+	   raw-byte-count,
+	   integer-as-raw(remaining-byte-size));
+    primitive-raw-as-character(codepoint)
+  elseif (unsupplied?(default))
+    element-range-error(string, index)
   else
-    if (unsupplied?(default))
-      element-range-error(string, index)
-    else
-      check-type(default, element-type(string));
-      default
-    end if
+    check-type(default, <character>)
   end if
 end method element;
 
 define inline sealed method element-no-bounds-check
     (string :: <byte-string>, index :: <integer>, #key default)
  => (character :: <character>)
-  primitive-raw-as-character(string-element(string, index))
+  let byte-size = string.string-representation-size;
+  let (raw-byte-count :: <raw-integer>, raw-character-count :: <raw-integer>)
+    = primitive-skip-valid-utf-8
+        (string, primitive-repeated-slot-offset(string), integer-as-raw(0),
+	 integer-as-raw(byte-size), integer-as-raw(index));
+  let remaining-byte-size = byte-size - raw-as-integer(raw-byte-count);
+  let (_byte-count :: <raw-integer>, codepoint :: <raw-character>)
+    = primitive-decode-valid-utf-8
+        (string, primitive-repeated-slot-offset(string),
+	 raw-byte-count,
+	 integer-as-raw(remaining-byte-size));
+  primitive-raw-as-character(codepoint)
 end method element-no-bounds-check;
 
 define inline sealed method element-setter
     (new-value :: <character>,
      string :: <byte-string>, index :: <integer>)
  => (character :: <character>)
-  if (element-range-check(index, size(string)))
-    string-element(string, index)
-      := primitive-cast-machine-word(<raw-byte>, primitive-character-as-raw(new-value));
-    new-value
+  if (as(<integer>, new-value) < #x80)
+    let byte-size = string.string-representation-size;
+    let (raw-byte-count :: <raw-integer>, raw-character-count :: <raw-integer>)
+      = primitive-skip-valid-utf-8
+          (string, primitive-repeated-slot-offset(string), integer-as-raw(0),
+	   integer-as-raw(byte-size), integer-as-raw(index));
+    let byte-offset = raw-as-integer(raw-byte-count);
+    let remaining-byte-size = byte-size - byte-offset;
+    if (index = raw-as-integer(raw-character-count) & remaining-byte-size > 0)
+      if (raw-as-integer(string-element(string, byte-offset)) < #x80)
+	string-element(string, byte-offset)
+	  := primitive-cast-machine-word(<raw-byte>, primitive-character-as-raw(new-value));
+	new-value
+      else
+	error("Only ASCII values may be overwritten by <string> element-setter");
+      end if
+    else
+      element-range-error(string, index)
+    end if
   else
-    element-range-error(string, index)
+    error("Only ASCII values are supported for <string> element-setter");
   end if
 end method element-setter;
 
@@ -111,9 +150,7 @@ define inline sealed method element-no-bounds-check-setter
     (new-value :: <character>,
      string :: <byte-string>, index :: <integer>)
  => (character :: <character>)
-  string-element(string, index)
-    := primitive-cast-machine-word(<raw-byte>, primitive-character-as-raw(new-value));
-  new-value
+  element-setter(new-value, string, index)
 end method element-no-bounds-check-setter;
 
 define sealed inline method type-for-copy
@@ -141,39 +178,125 @@ define method as
   new-string
 end method as;
 
+define class <byte-string-iteration-state> (<object>)
+  slot current-key :: <integer>,
+    init-value: 0, init-keyword: current-key:;
+  slot current-byte-offset :: <integer>,
+    init-value: 0, init-keyword: current-byte-offset:;
+end class;
+
+define sealed domain make(singleton(<byte-string-iteration-state>));
+define sealed domain initialize(<byte-string-iteration-state>);
+
+define inline function byte-string-next-state
+    (string :: <byte-string>, state :: <byte-string-iteration-state>)
+ => (state :: <byte-string-iteration-state>)
+  let byte-offset = state.current-byte-offset;
+  let remaining-byte-size = string.string-representation-size - byte-offset;
+  let (byte-count :: <raw-integer>, _codepoint :: <raw-character>)
+    = primitive-decode-valid-utf-8
+        (string,
+	 primitive-repeated-slot-offset(string),
+	 integer-as-raw(byte-offset),
+	 integer-as-raw(remaining-byte-size));
+  state.current-byte-offset := byte-offset + raw-as-integer(byte-count);
+  state.current-key := state.current-key + 1;
+  state
+end function;
+
+define inline function byte-string-previous-state
+    (string :: <byte-string>, state :: <byte-string-iteration-state>)
+ => (state :: <byte-string-iteration-state>)
+  state.current-byte-offset
+    := iterate loop (i :: <integer> = state.current-byte-offset - 1)
+	 if (i >= 0)
+	   let byte = raw-as-integer(string-element(string, i));
+	   if (#x80 <= byte & byte < #xC0) // UTF-8 continuation byte
+	     loop(i - 1)
+	   else
+	     i
+	   end if
+	 else
+	   i
+	 end
+       end iterate;
+  state.current-key := state.current-key - 1;
+  state
+end function;
+
+define inline function byte-string-finished-state?
+    (string :: <byte-string>, state :: <byte-string-iteration-state>,
+     limit :: <integer>)
+ => (finished? :: <boolean>)
+  state.current-byte-offset = limit
+end function;
+
+define inline function byte-string-current-key
+    (sequence :: <byte-string>, state :: <byte-string-iteration-state>)
+ => (key :: <integer>)
+  state.current-key
+end function;
+
 define inline function byte-string-current-element
-    (string :: <byte-string>, state :: <integer>)
-  primitive-raw-as-character(string-element(string, state))
+    (string :: <byte-string>, state :: <byte-string-iteration-state>)
+ => (c :: <character>)
+  let byte-offset = state.current-byte-offset;
+  let remaining-byte-size = string.string-representation-size - byte-offset;
+  let (_byte-count :: <raw-integer>, codepoint :: <raw-character>)
+    = primitive-decode-valid-utf-8
+        (string, primitive-repeated-slot-offset(string),
+	 integer-as-raw(byte-offset),
+	 integer-as-raw(remaining-byte-size));
+  primitive-raw-as-character(codepoint)
 end function;
 
 define inline function byte-string-current-element-setter
     (new-value :: <character>, string :: <byte-string>,
-     state :: <integer>)
-  string-element(string, state)
-    := primitive-cast-machine-word(<raw-byte>, primitive-character-as-raw(as(<character>, new-value)));
-  new-value
+     state :: <byte-string-iteration-state>)
+ => (new-value :: <character>)
+  if (as(<integer>, new-value) < #x80)
+    let byte-offset = state.current-byte-offset;
+    if (raw-as-integer(string-element(string, byte-offset)) < #x80)
+      string-element(string, byte-offset)
+	:= primitive-cast-machine-word(<raw-byte>, primitive-character-as-raw(new-value));
+      new-value
+    else
+      error("Only ASCII values may be overwritten by <string> element-setter");
+    end if
+  else
+    error("Only ASCII values are supported for <string> element-setter");
+  end if
+end function;
+
+define inline function byte-string-copy-state
+    (collection :: <byte-string>, state :: <byte-string-iteration-state>)
+ => (result :: <byte-string-iteration-state>)
+  make(<byte-string-iteration-state>,
+       current-key: state.current-key,
+       current-byte-offset: state.current-byte-offset)
 end function;
 
 define sealed inline method forward-iteration-protocol
-    (sequence :: <byte-string>)
- => (initial-state :: <integer>, limit :: <integer>,
+    (string :: <byte-string>)
+ => (initial-state :: <byte-string-iteration-state>,
+     limit :: <integer>,
      next-state :: <function>, finished-state? :: <function>,
      current-key :: <function>,
      current-element :: <function>, current-element-setter :: <function>,
      copy-state :: <function>)
-  values(0,
-         sequence.size,
-         sequence-next-state,
-         sequence-finished-state?,
-         sequence-current-key,
+  values(make(<byte-string-iteration-state>),
+         string.string-representation-size,
+         byte-string-next-state,
+         byte-string-finished-state?,
+         byte-string-current-key,
          byte-string-current-element,
          byte-string-current-element-setter,
-         identity-copy-state)
+         byte-string-copy-state)
 end method forward-iteration-protocol;
 
 define sealed inline method backward-iteration-protocol
-    (sequence :: <byte-string>)
- => (final-state :: <integer>,
+    (string :: <byte-string>)
+ => (final-state :: <byte-string-iteration-state>,
      limit :: <integer>,
      previous-state :: <function>,
      finished-state? :: <function>,
@@ -181,14 +304,18 @@ define sealed inline method backward-iteration-protocol
      current-element :: <function>,
      current-element-setter :: <function>,
      copy-state :: <function>)
-  values(sequence.size - 1,
+  let sentinel-state
+    = make(<byte-string-iteration-state>,
+	   current-key: string.size,
+	   current-byte-offset: string.string-representation-size);
+  values(byte-string-previous-state(string, sentinel-state),
          -1,
-         sequence-previous-state,
-         sequence-finished-state?,
-         sequence-current-key,
+         byte-string-previous-state,
+         byte-string-finished-state?,
+         byte-string-current-key,
          byte-string-current-element,
          byte-string-current-element-setter,
-         identity-copy-state)
+         byte-string-copy-state)
 end method backward-iteration-protocol;
 
 define sealed domain size (<byte-string>);
@@ -203,10 +330,11 @@ end method empty?;
 define sealed method \<
     (string-1 :: <byte-string>, string-2 :: <byte-string>)
   => (well? :: <boolean>)
-  let min-size :: <integer> = min(string-1.size, string-2.size);
+  let min-size :: <integer>
+    = min(string-1.string-representation-size, string-2.string-representation-size);
   iterate grovel (index :: <integer> = 0)
     if (index >= min-size)
-      string-1.size < string-2.size
+      string-1.string-representation-size < string-2.string-representation-size
     else
       let character-1 = string-element(string-1, index);
       let character-2 = string-element(string-2, index);
@@ -222,7 +350,7 @@ end method \<;
 define sealed method \=
     (string-1 :: <byte-string>, string-2 :: <byte-string>)
  => (eq :: <boolean>)
-  unless (string-1.size ~= string-2.size)
+  unless (string-1.string-representation-size ~= string-2.string-representation-size)
     for (c1 :: <character> in string-1,
          c2 :: <character> in string-2,
          eq = #t then c1 == c2,
@@ -236,7 +364,7 @@ end;
 define sealed method case-insensitive-equal
     (string-1 :: <byte-string>, string-2 :: <byte-string>)
  => (eq :: <boolean>)
-  unless (string-1.size ~= string-2.size)
+  unless (string-1.string-representation-size ~= string-2.string-representation-size)
     for (c1 :: <character> in string-1,
          c2 :: <character> in string-2,
          eq = #t then c1 == c2 | as-lowercase(c1) == as-lowercase(c2),
