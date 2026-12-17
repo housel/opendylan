@@ -10,6 +10,7 @@ define library unicode-data-generator
   use io;
   use system;
   use regular-expressions;
+  use command-line-parser;
 end library;
 
 define module unicode-data-generator
@@ -19,4 +20,5 @@ define module unicode-data-generator
   use streams;
   use file-system;
   use regular-expressions;
+  use command-line-parser;
 end module;

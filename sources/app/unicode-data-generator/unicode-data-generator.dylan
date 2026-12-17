@@ -11,7 +11,13 @@ define function message(#rest args)
   force-out();
 end function;
 
-define function main (name :: <string>, arguments :: <vector>)
+define command-line <ucd-command-line> ()
+  option ucd-names? :: <boolean>,
+      names: #("names"),
+      help: "Enable name table generation";
+end command-line;
+
+define function generator (cmd :: <ucd-command-line>)
   let ucd = make(<ucd-database>);
 
   // load currently-supported files
@@ -24,11 +30,24 @@ define function main (name :: <string>, arguments :: <vector>)
   // resolve references
   ucd-resolve-simple-case-mappings(ucd);
 
-  // optimize representations
-  ucd-optimize-names(ucd);
+  if (cmd.ucd-names?)
+    // optimize representations
+    ucd-optimize-names(ucd);
 
-  // generate output
-  ucd-generate-character-name(ucd, "ud-names.dylan");
+    // generate output
+    ucd-generate-character-name(ucd, "ud-names.dylan");
+  end if;
+end function;
+
+define function main (name :: <string>, arguments :: <vector>)
+  block ()
+    let cmd = make(<ucd-command-line>, help: "Unicode data generator");
+    parse-command-line(cmd, arguments);
+    generator(cmd);
+  exception (err :: <abort-command-error>)
+    format-err("%s", err);
+    exit-application(err.exit-status);
+  end;
 
   exit-application(0);
 end function main;
