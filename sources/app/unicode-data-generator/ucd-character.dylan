@@ -14,8 +14,8 @@ define class <ucd-character> (<object>)
 
   slot uc-general-category :: <string>;
 
-  slot uc-simple-uppercase-mapping :: false-or(<ucd-reference>) = #f;
-  slot uc-simple-lowercase-mapping :: false-or(<ucd-reference>) = #f;
-  slot uc-simple-titlecase-mapping :: false-or(<ucd-reference>) = #f;
+  slot uc-simple-uppercase-mapping :: false-or(<string>) = #f;
+  slot uc-simple-lowercase-mapping :: false-or(<string>) = #f;
+  slot uc-simple-titlecase-mapping :: false-or(<string>) = #f;
 
 end class;

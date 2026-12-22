@@ -52,36 +52,6 @@ define method ucd-resolve-reference (ucd :: <ucd-database>, ref :: false-or(<ucd
   end;
 end method;
 
-/* Resolves simple case mappings
- */
-define method ucd-resolve-simple-case-mappings (ucd :: <ucd-database>)
- => ();
-  message("Resolving simple case mappings...");
-  let db = ucd-characters(ucd);
-  let resolve = curry(ucd-resolve-reference, ucd);
-  let cu = 0;
-  let cl = 0;
-  let ct = 0;
-  for (uc in db)
-    if (uc)
-      uc.uc-simple-uppercase-mapping := resolve(uc.uc-simple-uppercase-mapping);
-      if(uc.uc-simple-uppercase-mapping)
-        cu := cu + 1;
-      end;
-      uc.uc-simple-lowercase-mapping := resolve(uc.uc-simple-lowercase-mapping);
-      if(uc.uc-simple-lowercase-mapping)
-        cl := cl + 1;
-      end;
-      uc.uc-simple-titlecase-mapping := resolve(uc.uc-simple-titlecase-mapping);
-      if(uc.uc-simple-titlecase-mapping)
-        ct := ct + 1;
-      end;
-    end;
-  end;
-  message(" %d upper, %d lower, %d title\n", cu, cl, ct);
-end method;
-
-
 /* Optimize character names to token references
  */
 define method ucd-optimize-names (ucd :: <ucd-database>)
@@ -168,9 +138,9 @@ define method ucd-load-unicodedata (ucd :: <ucd-database>, filename :: <object>)
         db[codepoint] := uc;
         uc.uc-name := fields[1];
         uc.uc-general-category := fields[2] ;
-        uc.uc-simple-uppercase-mapping := string-to-integer(fields[12], base: 16, default: -1);
-        uc.uc-simple-lowercase-mapping := string-to-integer(fields[13], base: 16, default: -1);
-        uc.uc-simple-titlecase-mapping := string-to-integer(fields[14], base: 16, default: -1);
+        uc.uc-simple-uppercase-mapping := fields[12];
+        uc.uc-simple-lowercase-mapping := fields[13];
+        uc.uc-simple-titlecase-mapping := fields[14];
       end;
       again();
     end;

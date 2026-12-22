@@ -27,8 +27,6 @@ define function generator (cmd :: <ucd-command-line>)
   ucd-load-proplist(ucd, "DerivedCoreProperties.txt");
   ucd-load-proplist(ucd, "DerivedNormalizationProps.txt");
 
-  // resolve references
-  ucd-resolve-simple-case-mappings(ucd);
 
   if (cmd.ucd-names?)
     // optimize representations
