@@ -12,7 +12,7 @@ define class <ucd-character> (<object>)
   slot uc-name :: <string>;
   slot uc-name-indices :: <sequence>;
 
-  slot uc-general-category :: <ucd-general-category>;
+  slot uc-general-category :: <string>;
 
   slot uc-simple-uppercase-mapping :: false-or(<ucd-reference>) = #f;
   slot uc-simple-lowercase-mapping :: false-or(<ucd-reference>) = #f;
